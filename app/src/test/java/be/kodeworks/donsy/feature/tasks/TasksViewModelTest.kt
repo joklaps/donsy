@@ -12,7 +12,6 @@ import be.kodeworks.donsy.domain.time.FakeTimeSource
 import be.kodeworks.donsy.testing.FakeReminderPermissions
 import be.kodeworks.donsy.testing.MainDispatcherRule
 import be.kodeworks.donsy.testing.inMemoryDatabase
-import be.kodeworks.donsy.testing.testPreferences
 import be.kodeworks.donsy.ui.format.DueLabel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -40,7 +39,7 @@ class TasksViewModelTest {
     private val repository = RoomTaskRepository(database, time)
     // Lazy: viewModelScope must be created after MainDispatcherRule has installed the test dispatcher.
     private val permissions = FakeReminderPermissions()
-    private val viewModel by lazy { TasksViewModel(repository, time, permissions, testPreferences()) }
+    private val viewModel by lazy { TasksViewModel(repository, time, permissions) }
 
     @After
     fun tearDown() = database.close()

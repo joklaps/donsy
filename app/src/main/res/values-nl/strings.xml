@@ -142,6 +142,9 @@
     <string name="action_remove_date">Datum wissen</string>
     <string name="task_due_time_none">Voor middernacht</string>
     <string name="action_remove_time">Tijd wissen</string>
+    <string name="task_due_reminder">Seintje voor het zover is</string>
+    <string name="task_due_reminder_on">Aan</string>
+    <string name="task_due_reminder_off">Uit</string>
     <string name="task_field_repeat">Herhalen</string>
     <string name="task_field_repeat_help">Herhalende taken worden routines: ze komen terug op de dagen die je kiest, met een herinnering.</string>
     <string name="repeat_never">Nooit</string>
@@ -154,7 +157,7 @@
     <string name="repeat_weekdays_at">Op weekdagen om %1$s</string>
     <string name="repeat_days_at">%1$s om %2$s</string>
     <string name="task_field_estimate">Hoe lang duurt het ongeveer?</string>
-    <string name="task_field_estimate_help">Optioneel. Zo kan Donsy iets voorstellen dat in je tijd past.</string>
+    <string name="task_field_estimate_help">Optioneel. Zo kan Donsy iets voorstellen dat in je tijd past, en je op tijd een seintje geven als de taak een tijdstip heeft.</string>
     <string name="task_field_effort">Hoeveel energie kost het?</string>
     <string name="task_field_effort_help">Optioneel. Met weinig energie stelt Donsy lichtere taken voor.</string>
     <string name="task_field_important">Dit is belangrijk</string>
@@ -267,10 +270,7 @@
     <string name="settings_focus_lengths">Lengte van focussessies</string>
     <string name="settings_focus_lengths_body">Kies welke lengtes het Focus-scherm aanbiedt.</string>
     <string name="settings_focus_default">Standaardlengte</string>
-    <string name="focus_precise_offer_title">De eindmelding precies op tijd?</string>
-    <string name="focus_precise_offer_body">Zonder je toestemming kan Android ze enkele minuten later sturen. Je kunt dit later wijzigen in Instellingen.</string>
-    <string name="action_allow">Toestaan</string>
-    <string name="action_no_thanks">Nee, bedankt</string>
+    <string name="focus_notifications_off_body">Meldingen staan uit, dus het einde van een sessie zie je alleen hier in de app. Je kunt ze aanzetten in Instellingen.</string>
 
     <string name="tasks_section_routines">Routines (herhalend)</string>
     <string name="tasks_section_routines_help">Taken die op vaste dagen terugkomen. Vink ze af voor vandaag.</string>
@@ -279,16 +279,25 @@
     <string name="action_routine_not_done">Nog niet klaar</string>
     <string name="action_routine_done_named">%1$s klaar voor vandaag</string>
     <string name="action_routine_undo_named">%1$s nog niet klaar</string>
-    <string name="reminders_permission_body">Routines herinneren je op het tijdstip dat je kiest. Daarvoor moet Donsy meldingen mogen sturen en alarmen mogen zetten.</string>
-    <string name="reminders_off_body">Herinneringen voor je routines staan uit. Sta ze toe, dan kan Donsy je op tijd herinneren.</string>
-    <string name="action_allow_notifications">Meldingen toestaan</string>
-    <string name="action_allow_alarms">Alarmen toestaan</string>
+    <string name="reminders_off_body">Herinneringen voor je routines staan uit of kunnen later komen. Je kunt ze aanzetten in Instellingen.</string>
+    <string name="due_reminder_off_body">Meldingen staan uit, dus Donsy kan je geen seintje geven voor deze taak klaar moet zijn. Je kunt ze aanzetten in Instellingen.</string>
+    <string name="action_go_to_settings">Naar Instellingen</string>
     <string name="notification_channel_routines">Routines</string>
     <string name="notification_channel_routines_description">Een herinnering op het tijdstip dat je voor een routine koos.</string>
     <string name="notification_routine_text">Het is %1$s: tijd voor deze routine.</string>
     <string name="action_routine_done">Klaar</string>
+    <string name="notification_channel_due">Taken met een tijdstip</string>
+    <string name="notification_channel_due_description">Een seintje voor een taak met een tijdstip klaar moet zijn, vroeger naargelang de geschatte tijd.</string>
+    <string name="notification_due_text">Voor %1$s.</string>
+    <string name="notification_due_text_estimate">Voor %1$s. Je schatte %2$s, dus dit is een goed moment om te beginnen.</string>
 
     <string name="settings_section_general">Algemeen</string>
+    <string name="settings_section_permissions">Toestemmingen</string>
+    <string name="settings_permissions_body">Donsy werkt ook zonder, maar dan blijven herinneringen en meldingen weg of komen ze later.</string>
+    <string name="settings_notifications">Meldingen</string>
+    <string name="settings_notifications_body">Voor herinneringen bij routines, een seintje voor een taak met een tijdstip en het einde van een focussessie.</string>
+    <string name="settings_alarms">Wekkers en herinneringen</string>
+    <string name="settings_alarms_body">Zodat herinneringen precies op tijd komen. Zonder kan Android ze enkele minuten later sturen.</string>
     <string name="settings_section_data">Jouw gegevens</string>
     <string name="settings_data_local_only">Alles blijft op deze telefoon. Verwijder je Donsy of neem je een andere telefoon, dan ben je alles kwijt, tenzij je het eerst exporteert.</string>
     <string name="settings_export">Je gegevens exporteren</string>

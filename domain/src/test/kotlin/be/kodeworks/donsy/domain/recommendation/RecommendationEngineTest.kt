@@ -43,7 +43,7 @@ class RecommendationEngineTest {
         val id = nextId++
         return Task(
             id = id, title = title, notes = "", status = status, importance = importance, dueDate = due, dueTime = dueTime,
-            repeatDays = repeatDays, routineDoneOn = null,
+            dueReminder = true, repeatDays = repeatDays, routineDoneOn = null,
             estimateMinutes = estimate, effort = effort, notNowUntil = notNowUntil, lastWorkedAt = lastWorkedAt,
             sourceBrainDumpId = null, createdAt = createdAt, updatedAt = createdAt, completedAt = null,
             subtasks = steps.mapIndexed { i, done -> Subtask(id * 100 + i, id, "Step ${i + 1}", i, done, null) },

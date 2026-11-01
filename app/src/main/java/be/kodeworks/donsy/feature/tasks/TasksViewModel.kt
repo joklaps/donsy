@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import be.kodeworks.donsy.core.routine.MissingReminderPermission
 import be.kodeworks.donsy.core.routine.ReminderPermissions
-import be.kodeworks.donsy.data.preferences.UserPreferencesRepository
 import be.kodeworks.donsy.domain.model.Importance
 import be.kodeworks.donsy.domain.model.RepeatDays
 import be.kodeworks.donsy.domain.model.Task
@@ -82,12 +81,11 @@ class TasksViewModel @Inject constructor(
     private val repository: TaskRepository,
     private val timeSource: TimeSource,
     private val permissions: ReminderPermissions,
-    private val preferences: UserPreferencesRepository,
 ) : ViewModel() {
 
     private val showDone = MutableStateFlow(false)
 
-    /** Re-read on resume: permissions are given or withdrawn in Android's settings. */
+    /** Re-read on resume: permissions are given or withdrawn in Settings or Android's settings. */
     private val missingPermission = MutableStateFlow(permissions.missing())
     private val pendingCompletion = MutableStateFlow<PendingCompletion?>(null)
     private var latestTasks: List<Task> = emptyList()
@@ -144,12 +142,6 @@ class TasksViewModel @Inject constructor(
 
     fun refreshPermissions() {
         missingPermission.value = permissions.missing()
-    }
-
-    val notificationPermissionAsked: Flow<Boolean> = preferences.notificationPermissionAsked
-
-    fun markNotificationPermissionAsked() {
-        viewModelScope.launch { preferences.markNotificationPermissionAsked() }
     }
 
     /** Undo for a deletion made on the detail screen. */

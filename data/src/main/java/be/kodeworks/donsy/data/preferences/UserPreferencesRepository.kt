@@ -38,14 +38,7 @@ class UserPreferencesRepository @Inject constructor(
         dataStore.edit { it[Keys.PRECISE_END_ALERTS] = enabled }
     }
 
-    /** The Focus screen's "Get the end alert right on time?" card was answered (either way). */
-    val preciseAlertsOfferAnswered: Flow<Boolean> = dataStore.data.map { it[Keys.PRECISE_ALERTS_OFFER_ANSWERED] ?: false }
-
-    suspend fun markPreciseAlertsOfferAnswered() {
-        dataStore.edit { it[Keys.PRECISE_ALERTS_OFFER_ANSWERED] = true }
-    }
-
-    /** The notification permission is asked once, at the first focus session. */
+    /** Android's notification dialog was shown once (Settings → Permissions); after that its settings screen opens. */
     val notificationPermissionAsked: Flow<Boolean> = dataStore.data.map { it[Keys.NOTIFICATION_PERMISSION_ASKED] ?: false }
 
     suspend fun markNotificationPermissionAsked() {
@@ -105,7 +98,7 @@ class UserPreferencesRepository @Inject constructor(
         }
     }
 
-    /** Routine reminders due up to this moment have been handled; null before the first check. */
+    /** Reminders (routines and due times) due up to this moment have been handled; null before the first check. */
     val routineRemindersCheckedUntil: Flow<Instant?> =
         dataStore.data.map { prefs -> prefs[Keys.ROUTINE_REMINDERS_CHECKED_UNTIL]?.let(Instant::ofEpochMilli) }
 
@@ -120,7 +113,6 @@ class UserPreferencesRepository @Inject constructor(
         val VOICE_HINT_SEEN = booleanPreferencesKey("voice_hint_seen")
         val PRECISE_END_ALERTS = booleanPreferencesKey("precise_end_alerts")
         val NOTIFICATION_PERMISSION_ASKED = booleanPreferencesKey("notification_permission_asked")
-        val PRECISE_ALERTS_OFFER_ANSWERED = booleanPreferencesKey("precise_alerts_offer_answered")
         val FOCUS_DURATIONS = stringSetPreferencesKey("focus_durations")
         val FOCUS_DEFAULT_MINUTES = intPreferencesKey("focus_default_minutes")
         val ROUTINE_REMINDERS_CHECKED_UNTIL = longPreferencesKey("routine_reminders_checked_until")

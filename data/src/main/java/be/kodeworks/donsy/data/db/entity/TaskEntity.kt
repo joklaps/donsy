@@ -26,6 +26,8 @@ data class TaskEntity(
     @ColumnInfo(name = "due_date") val dueDate: LocalDate? = null,
     /** Null means the end of [dueDate]. Null without a due date, except for a routine: its reminder time. */
     @ColumnInfo(name = "due_time") val dueTime: LocalTime? = null,
+    /** The bell next to a due time: the heads-up before it is on. Existing tasks keep reminding. */
+    @ColumnInfo(name = "due_reminder", defaultValue = "1") val dueReminder: Boolean = true,
     /** Routines only: weekday bit set (see RepeatDays). Null for an ordinary task. */
     @ColumnInfo(name = "repeat_days") val repeatDays: Int? = null,
     /** Routines only: the day it was last marked done. */

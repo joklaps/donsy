@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import be.kodeworks.donsy.HiltTestActivity
 import be.kodeworks.donsy.R
+import be.kodeworks.donsy.testing.UI_TIMEOUT_MILLIS
 import be.kodeworks.donsy.testing.string
 import be.kodeworks.donsy.ui.navigation.DonsyApp
 import be.kodeworks.donsy.ui.theme.DonsyTheme
@@ -40,16 +41,16 @@ class LicensesFlowTest {
         hiltRule.inject()
         composeRule.setContent { DonsyTheme { DonsyApp() } }
         composeRule.onNodeWithContentDescription(string(R.string.action_open_settings)).performClick()
-        composeRule.waitUntilExactlyOneExists(hasScrollToNodeAction())
+        composeRule.waitUntilExactlyOneExists(hasScrollToNodeAction(), UI_TIMEOUT_MILLIS)
         composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(string(R.string.settings_licenses)))
         composeRule.onNodeWithText(string(R.string.settings_licenses)).performClick()
-        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.licenses_donsy_body)))
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.licenses_donsy_body)), UI_TIMEOUT_MILLIS)
     }
 
     @Test
     fun theGplOpensInFull() {
         composeRule.onNodeWithText(string(R.string.action_read_gpl)).performClick()
-        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.license_gpl_3_name)))
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.license_gpl_3_name)), UI_TIMEOUT_MILLIS)
         composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("TERMS AND CONDITIONS"))
     }
 
@@ -59,7 +60,7 @@ class LicensesFlowTest {
         list.performScrollToNode(hasText("Dagger and Hilt"))
         list.performScrollToNode(hasText(string(R.string.action_read_apache)))
         composeRule.onNodeWithText(string(R.string.action_read_apache)).performClick()
-        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.license_apache_2_name)))
-        composeRule.waitUntilExactlyOneExists(hasText("TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION"))
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.license_apache_2_name)), UI_TIMEOUT_MILLIS)
+        composeRule.waitUntilExactlyOneExists(hasText("TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION"), UI_TIMEOUT_MILLIS)
     }
 }

@@ -18,6 +18,11 @@ data class Task(
      * it is the reminder time and always set.
      */
     val dueTime: LocalTime?,
+    /**
+     * The bell next to a due time: the heads-up before it (see DueReminders) is on. Only matters
+     * for an ordinary task with a [dueDate] and [dueTime]; a routine always reminds.
+     */
+    val dueReminder: Boolean,
     /** Set for a routine: the weekdays it repeats on. A routine has no [dueDate]. */
     val repeatDays: RepeatDays?,
     /** The day a routine was last marked done; it counts as done only on that day. */
@@ -56,6 +61,8 @@ data class TaskDraft(
     val dueDate: LocalDate? = null,
     /** Ignored without a [dueDate], except for a routine, which needs it. */
     val dueTime: LocalTime? = null,
+    /** The heads-up before the due time; on unless the user turns the bell off. */
+    val dueReminder: Boolean = true,
     /** Makes the task a routine; its [dueDate] is then ignored. */
     val repeatDays: RepeatDays? = null,
     val estimateMinutes: Int? = null,

@@ -6,6 +6,7 @@ import be.kodeworks.donsy.data.preferences.UserPreferencesRepository
 import be.kodeworks.donsy.domain.model.Task
 import be.kodeworks.donsy.domain.repository.TaskRepository
 import be.kodeworks.donsy.domain.routine.Routines
+import be.kodeworks.donsy.domain.task.DueReminders
 import be.kodeworks.donsy.domain.time.TimeSource
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -14,18 +15,19 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Keeps routine reminders in step with the routines. One [sync] does everything: show what came
- * due since the last check, clear what no longer applies and set the alarm for the next one. It
- * runs whenever tasks change, when the alarm fires and after reboots and clock changes, so there is
- * no separate bookkeeping per routine.
+ * Keeps reminders in step with the tasks: routine reminders and the heads-up before a task with a
+ * due time ([DueReminders]). One [sync] does everything: show what came due since the last check,
+ * clear what no longer applies and set the alarm for the next one. It runs whenever tasks change,
+ * when the alarm fires and after reboots and clock changes, so there is no separate bookkeeping
+ * per task.
  */
 @Singleton
-class RoutineReminders @Inject constructor(
+class TaskReminders @Inject constructor(
     private val tasks: TaskRepository,
     private val preferences: UserPreferencesRepository,
     private val time: TimeSource,
-    private val alarms: RoutineAlarmScheduler,
-    private val notifier: RoutineNotifier,
+    private val alarms: ReminderAlarmScheduler,
+    private val notifier: ReminderNotifier,
 ) {
     private val mutex = Mutex()
 
@@ -44,13 +46,17 @@ class RoutineReminders @Inject constructor(
         // The first check ever only starts the clock; a missed reminder is shown up to an hour late.
         if (checkedUntil != null) {
             val after = maxOf(checkedUntil, now.minus(Routines.CATCH_UP_LIMIT))
-            Routines.remindersDue(routines, after, now, zone).forEach(notifier::show)
+            Routines.remindersDue(routines, after, now, zone).forEach(notifier::showRoutine)
+            DueReminders.remindersDue(all, after, now, zone).forEach(notifier::showDue)
         }
         preferences.setRoutineRemindersCheckedUntil(now)
 
-        notifier.retainOnly(Routines.openToday(routines, now.atZone(zone).toLocalDate()).mapTo(mutableSetOf()) { it.id })
+        notifier.retainOnly(
+            routineIds = Routines.openToday(routines, now.atZone(zone).toLocalDate()).mapTo(mutableSetOf()) { it.id },
+            dueIds = DueReminders.stillApplying(all, now, zone).mapTo(mutableSetOf()) { it.id },
+        )
 
-        val next = Routines.nextReminder(routines, now, zone)
+        val next = listOfNotNull(Routines.nextReminder(routines, now, zone), DueReminders.nextReminder(all, now, zone)).minOrNull()
         if (next == null) alarms.cancel() else alarms.schedule(next)
     }
 

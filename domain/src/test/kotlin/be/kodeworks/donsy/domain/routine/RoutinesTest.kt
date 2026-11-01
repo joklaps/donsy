@@ -34,7 +34,7 @@ class RoutinesTest {
         updatedAt: Instant = at(wednesday.minusDays(7), 12),
     ) = Task(
         id = nextId++, title = "Take my pill", notes = "", status = status, importance = Importance.NORMAL,
-        dueDate = null, dueTime = time, repeatDays = days, routineDoneOn = doneOn,
+        dueDate = null, dueTime = time, dueReminder = true, repeatDays = days, routineDoneOn = doneOn,
         estimateMinutes = null, effort = null, notNowUntil = null, lastWorkedAt = null, sourceBrainDumpId = null,
         createdAt = updatedAt, updatedAt = updatedAt, completedAt = null, subtasks = emptyList(),
     )

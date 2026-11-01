@@ -55,15 +55,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import be.kodeworks.donsy.R
-import be.kodeworks.donsy.core.routine.MissingReminderPermission
 import be.kodeworks.donsy.feature.tasks.components.CompleteWithOpenStepsDialog
 import be.kodeworks.donsy.feature.tasks.components.MetaLabel
-import be.kodeworks.donsy.feature.tasks.components.ReminderPermissionCard
 import be.kodeworks.donsy.feature.tasks.components.TaskMetaIcons
 import be.kodeworks.donsy.feature.tasks.components.stepsProgressText
 import be.kodeworks.donsy.ui.components.ListSectionHeaderPadding
 import be.kodeworks.donsy.ui.components.ScrollIndicatorDefaults
 import be.kodeworks.donsy.ui.components.SectionHeader
+import be.kodeworks.donsy.ui.components.SettingsPointer
 import be.kodeworks.donsy.ui.components.TabTopBar
 import be.kodeworks.donsy.ui.components.scrollIndicators
 import be.kodeworks.donsy.ui.format.dueLabelText
@@ -152,8 +151,12 @@ fun TasksScreen(
                             help = stringResource(R.string.tasks_section_routines_help),
                         )
                     }
-                    uiState.remindersMissing?.let { missing ->
-                        item(key = "reminders-off") { RemindersOff(missing, viewModel) }
+                    if (uiState.remindersMissing != null) item(key = "reminders-off") {
+                        SettingsPointer(
+                            stringResource(R.string.reminders_off_body),
+                            onOpenSettings,
+                            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
                     }
                     items(uiState.routines, key = { it.id }) { TaskRow(it, onOpenTask, viewModel::toggleDone) }
                 }
@@ -202,19 +205,6 @@ private fun DoneHeader(count: Int, expanded: Boolean, onToggle: () -> Unit) {
     ) {
         Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null)
     }
-}
-
-@Composable
-private fun RemindersOff(missing: MissingReminderPermission, viewModel: TasksViewModel) {
-    val askedBefore by viewModel.notificationPermissionAsked.collectAsStateWithLifecycle(initialValue = true)
-    ReminderPermissionCard(
-        missing = missing,
-        message = stringResource(R.string.reminders_off_body),
-        notificationsAskedBefore = askedBefore,
-        onNotificationsAsked = viewModel::markNotificationPermissionAsked,
-        onResult = viewModel::refreshPermissions,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

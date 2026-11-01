@@ -19,7 +19,6 @@ import be.kodeworks.donsy.feature.tasks.edit.TaskEditViewModel
 import be.kodeworks.donsy.testing.FakeReminderPermissions
 import be.kodeworks.donsy.testing.MainDispatcherRule
 import be.kodeworks.donsy.testing.inMemoryDatabase
-import be.kodeworks.donsy.testing.testPreferences
 import be.kodeworks.donsy.ui.navigation.TaskEditRoute
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -57,7 +56,6 @@ class TaskEditViewModelTest {
             tasks,
             brainDump,
             permissions,
-            testPreferences(),
         )
 
     private suspend fun TaskEditViewModel.loaded() = uiState.first { !it.isLoading }
@@ -137,7 +135,7 @@ class TaskEditViewModelTest {
     }
 
     @Test
-    fun aRoutineNeedsDaysATimeAndPermissionBeforeItCanBeSaved() = runTest {
+    fun aRoutineNeedsDaysAndATimeButNoPermissionToBeSaved() = runTest {
         permissions.missing = MissingReminderPermission.ALARMS
         val viewModel = viewModel()
         viewModel.loaded()
@@ -150,13 +148,14 @@ class TaskEditViewModelTest {
         assertFalse(viewModel.uiState.value.canSave)
 
         viewModel.setDueTime(LocalTime.of(19, 0))
-        assertFalse(viewModel.uiState.value.canSave)
-        assertEquals(MissingReminderPermission.ALARMS, viewModel.uiState.value.missingPermission)
+        assertTrue(viewModel.uiState.value.canSave)
+        // Without exact alarms the reminder may come late: the editor points to Settings.
+        assertTrue(viewModel.uiState.value.routineRemindersOff)
 
-        // Allowed in Android's settings; noticed when the screen comes back.
+        // Allowed in Settings; noticed when the screen comes back.
         permissions.missing = null
         viewModel.refreshPermissions()
-        assertTrue(viewModel.uiState.value.canSave)
+        assertFalse(viewModel.uiState.value.routineRemindersOff)
 
         viewModel.results.test {
             viewModel.save()
@@ -167,6 +166,78 @@ class TaskEditViewModelTest {
                 assertNull(dueDate)
             }
         }
+    }
+
+    @Test
+    fun aDueTimeMentionsNotificationsBeingOffButSavesAnyway() = runTest {
+        permissions.missing = MissingReminderPermission.NOTIFICATIONS
+        val viewModel = viewModel()
+        viewModel.loaded()
+        viewModel.setTitle("Hand in essay")
+        viewModel.setDueDate(LocalDate.of(2026, 10, 24))
+        assertFalse(viewModel.uiState.value.hasDueReminder)
+        assertFalse(viewModel.uiState.value.dueReminderOff)
+
+        viewModel.setDueTime(LocalTime.of(9, 0))
+        assertTrue(viewModel.uiState.value.hasDueReminder)
+        assertTrue(viewModel.uiState.value.dueReminderOff)
+        assertTrue(viewModel.uiState.value.canSave)
+    }
+
+    @Test
+    fun theBellShowsWithADueTimeIsOnByDefaultAndCanBeTurnedOff() = runTest {
+        val viewModel = viewModel()
+        viewModel.loaded()
+        viewModel.setTitle("Call the dentist")
+        viewModel.setDueDate(LocalDate.of(2026, 10, 24))
+        assertFalse(viewModel.uiState.value.showsBell) // "Before midnight" never reminds
+
+        viewModel.setDueTime(LocalTime.of(9, 0))
+        assertTrue(viewModel.uiState.value.showsBell)
+        assertTrue(viewModel.uiState.value.hasDueReminder)
+
+        viewModel.toggleDueReminder()
+        assertFalse(viewModel.uiState.value.hasDueReminder)
+        var id = 0L
+        viewModel.results.test {
+            viewModel.save()
+            id = (awaitItem() as TaskEditResult.Created).taskId
+        }
+        assertFalse(tasks.observeTask(id).first()!!.dueReminder)
+
+        // Editing keeps it off; turning it on again is one tap.
+        val edit = viewModel(taskId = id)
+        assertFalse(edit.loaded().dueReminder)
+        edit.toggleDueReminder()
+        edit.results.test {
+            edit.save()
+            assertEquals(TaskEditResult.Updated, awaitItem())
+        }
+        assertTrue(tasks.observeTask(id).first()!!.dueReminder)
+    }
+
+    @Test
+    fun withTheBellOffNotificationsBeingOffIsNotMentioned() = runTest {
+        permissions.missing = MissingReminderPermission.NOTIFICATIONS
+        val viewModel = viewModel()
+        viewModel.loaded()
+        viewModel.setDueDate(LocalDate.of(2026, 10, 24))
+        viewModel.setDueTime(LocalTime.of(9, 0))
+        assertTrue(viewModel.uiState.value.dueReminderOff)
+
+        viewModel.toggleDueReminder()
+        assertFalse(viewModel.uiState.value.dueReminderOff)
+    }
+
+    @Test
+    fun aDueTimeWithoutExactAlarmsIsFine() = runTest {
+        // The heads-up then comes a few minutes late at most: nothing to point out.
+        permissions.missing = MissingReminderPermission.ALARMS
+        val viewModel = viewModel()
+        viewModel.loaded()
+        viewModel.setDueDate(LocalDate.of(2026, 10, 24))
+        viewModel.setDueTime(LocalTime.of(9, 0))
+        assertFalse(viewModel.uiState.value.dueReminderOff)
     }
 
     @Test

@@ -67,6 +67,7 @@ class RoomTaskRepository @Inject constructor(
                 importance = draft.importance,
                 dueDate = draft.dueDate(),
                 dueTime = draft.dueTime(),
+                dueReminder = draft.dueReminder,
                 repeatDays = draft.routineDays()?.bits,
                 estimateMinutes = draft.estimateMinutes,
                 effort = draft.effort,
@@ -89,6 +90,7 @@ class RoomTaskRepository @Inject constructor(
                     importance = draft.importance,
                     dueDate = draft.dueDate(),
                     dueTime = draft.dueTime(),
+                    dueReminder = draft.dueReminder,
                     repeatDays = draft.routineDays()?.bits,
                     // Turning a routine into an ordinary task (or back) starts it fresh.
                     routineDoneOn = task.routineDoneOn.takeIf { draft.routineDays()?.bits == task.repeatDays },
@@ -243,6 +245,7 @@ private fun TaskWithSubtasks.toDomain(today: LocalDate, zone: ZoneId) = Task(
     importance = task.importance,
     dueDate = task.dueDate,
     dueTime = task.dueTime,
+    dueReminder = task.dueReminder,
     repeatDays = RepeatDays.fromBits(task.repeatDays),
     routineDoneOn = task.routineDoneOn,
     estimateMinutes = task.estimateMinutes,

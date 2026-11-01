@@ -10,7 +10,9 @@ import be.kodeworks.donsy.domain.model.EnergyLevel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -153,6 +155,33 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun version5ToLatestKeepsTheHeadsUpOnForExistingTasks() = runTest {
+        helper.createDatabase(dbName, 5).apply {
+            execSQL(
+                """
+                INSERT INTO tasks (id, title, notes, status, importance, due_date, due_time, created_at, updated_at)
+                VALUES (1, 'Essay', '', 'ACTIVE', 'NORMAL', ${LocalDate.of(2026, 10, 24).toEpochDay()}, 510, 1000, 1000)
+                """,
+            )
+            close()
+        }
+
+        helper.runMigrationsAndValidate(dbName, LATEST_VERSION, true).close()
+
+        val database = Room.databaseBuilder(RuntimeEnvironment.getApplication(), DonsyDatabase::class.java, dbName)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val task = database.taskDao().getTask(1)!!
+            assertTrue(task.dueReminder)
+            database.taskDao().updateTask(task.copy(dueReminder = false))
+            assertFalse(database.taskDao().getTask(1)!!.dueReminder)
+        } finally {
+            database.close()
+        }
+    }
+
     /** Catches a version bump without an exported schema, or this test forgetting a new version. */
     @Test
     fun latestVersionIsTheDatabasesAndEverySchemaIsExported() {
@@ -180,6 +209,6 @@ class MigrationTest {
 
     private companion object {
         /** Raise together with @Database(version) and add a test for the new step. */
-        const val LATEST_VERSION = 5
+        const val LATEST_VERSION = 6
     }
 }

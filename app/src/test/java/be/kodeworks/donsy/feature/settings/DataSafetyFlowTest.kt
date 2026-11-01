@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import be.kodeworks.donsy.HiltTestActivity
 import be.kodeworks.donsy.R
+import be.kodeworks.donsy.testing.UI_TIMEOUT_MILLIS
 import be.kodeworks.donsy.testing.navItem
 import be.kodeworks.donsy.testing.string
 import be.kodeworks.donsy.ui.navigation.DonsyApp
@@ -58,7 +59,7 @@ class DataSafetyFlowTest {
     /** Opens Settings and then one of its items, scrolling to it first on the small test screen. */
     private fun openSetting(titleRes: Int) {
         composeRule.onNodeWithContentDescription(string(R.string.action_open_settings)).performClick()
-        composeRule.waitUntilExactlyOneExists(hasScrollToNodeAction())
+        composeRule.waitUntilExactlyOneExists(hasScrollToNodeAction(), UI_TIMEOUT_MILLIS)
         composeRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(string(titleRes)))
         composeRule.onNodeWithText(string(titleRes)).performClick()
     }
@@ -66,76 +67,76 @@ class DataSafetyFlowTest {
     private fun createDoneTask(title: String) {
         composeRule.onNode(navItem(R.string.tab_tasks)).performClick()
         composeRule.onNodeWithContentDescription(string(R.string.action_new_task)).performClick()
-        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.task_field_title)))
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.task_field_title)), UI_TIMEOUT_MILLIS)
         composeRule.onNode(hasText(string(R.string.task_field_title)) and hasSetTextAction()).performTextInput(title)
         composeRule.onNodeWithText(string(R.string.action_save)).performClick()
-        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.action_mark_task_done)))
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.action_mark_task_done)), UI_TIMEOUT_MILLIS)
         // Below the step field and template suggestion on the small test screen.
         composeRule.onNodeWithText(string(R.string.action_mark_task_done)).performScrollTo().performClick()
-        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.action_reopen)))
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.action_reopen)), UI_TIMEOUT_MILLIS)
         goBack()
     }
 
     @Test
     fun aDoneTaskCanBeArchived_andBroughtBackFromSettings() {
         createDoneTask("Essay")
-        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.tasks_section_done, 1)))
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.tasks_section_done, 1)), UI_TIMEOUT_MILLIS)
         composeRule.onNodeWithText(string(R.string.tasks_section_done, 1)).performClick()
 
-        composeRule.waitUntilExactlyOneExists(hasContentDescription(string(R.string.action_archive_named, "Essay")))
+        composeRule.waitUntilExactlyOneExists(hasContentDescription(string(R.string.action_archive_named, "Essay")), UI_TIMEOUT_MILLIS)
         composeRule.onNodeWithContentDescription(string(R.string.action_archive_named, "Essay")).performClick()
 
-        composeRule.waitUntilDoesNotExist(hasText("Essay"))
+        composeRule.waitUntilDoesNotExist(hasText("Essay"), UI_TIMEOUT_MILLIS)
         composeRule.onNodeWithText(string(R.string.task_archived)).assertExists()
 
         openSetting(R.string.settings_archive)
-        composeRule.waitUntilExactlyOneExists(hasText("Essay"))
+        composeRule.waitUntilExactlyOneExists(hasText("Essay"), UI_TIMEOUT_MILLIS)
         composeRule.onNodeWithContentDescription(string(R.string.action_bring_back_named, "Essay")).performClick()
-        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.archive_empty)))
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.archive_empty)), UI_TIMEOUT_MILLIS)
 
         goBack()
         goBack()
-        composeRule.waitUntilExactlyOneExists(hasText("Essay"))
+        composeRule.waitUntilExactlyOneExists(hasText("Essay"), UI_TIMEOUT_MILLIS)
     }
 
     @Test
     fun aDeletedThoughtCanBeRestoredFromRecentlyDeleted() {
         composeRule.onNode(navItem(R.string.tab_braindump)).performClick()
         composeRule.onNodeWithContentDescription(string(R.string.action_capture)).performClick()
-        composeRule.waitUntilExactlyOneExists(hasSetTextAction())
+        composeRule.waitUntilExactlyOneExists(hasSetTextAction(), UI_TIMEOUT_MILLIS)
         composeRule.onNode(hasSetTextAction()).performTextInput("Call Sam")
         composeRule.onNodeWithText(string(R.string.action_save)).performClick()
-        composeRule.waitUntilExactlyOneExists(hasText("Call Sam"))
+        composeRule.waitUntilExactlyOneExists(hasText("Call Sam"), UI_TIMEOUT_MILLIS)
         composeRule.onNodeWithText("Call Sam").performClick()
-        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.action_delete)))
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.action_delete)), UI_TIMEOUT_MILLIS)
         composeRule.onNodeWithText(string(R.string.action_delete)).performClick()
-        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.braindump_empty_title)))
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.braindump_empty_title)), UI_TIMEOUT_MILLIS)
 
         openSetting(R.string.settings_recently_deleted)
-        composeRule.waitUntilExactlyOneExists(hasText("Call Sam"))
+        composeRule.waitUntilExactlyOneExists(hasText("Call Sam"), UI_TIMEOUT_MILLIS)
         composeRule.onNodeWithContentDescription(string(R.string.action_restore_named, "Call Sam")).performClick()
-        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.recently_deleted_empty)))
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.recently_deleted_empty)), UI_TIMEOUT_MILLIS)
 
         goBack()
         goBack()
-        composeRule.waitUntilExactlyOneExists(hasText("Call Sam"))
+        composeRule.waitUntilExactlyOneExists(hasText("Call Sam"), UI_TIMEOUT_MILLIS)
     }
 
     @Test
     fun exportWarnsAboutPlainFiles_andNeedsMatchingPassphrasesWhenProtected() {
         openSetting(R.string.settings_export)
-        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.export_plain_warning)))
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.export_plain_warning)), UI_TIMEOUT_MILLIS)
 
         composeRule.onNodeWithText(string(R.string.export_protect)).performClick()
-        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.export_passphrase_rule)))
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.export_passphrase_rule)), UI_TIMEOUT_MILLIS)
         composeRule.onNode(hasText(string(R.string.action_export)) and hasClickAction()).assertIsNotEnabled()
 
         composeRule.onNode(hasText(string(R.string.export_passphrase)) and hasSetTextAction()).performTextInput("correct horse")
         composeRule.onNode(hasText(string(R.string.export_passphrase_repeat)) and hasSetTextAction()).performTextInput("correct hose")
-        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.export_passphrase_mismatch)))
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.export_passphrase_mismatch)), UI_TIMEOUT_MILLIS)
         composeRule.onNode(hasText(string(R.string.action_export)) and hasClickAction()).assertIsNotEnabled()
 
         composeRule.onNodeWithText(string(R.string.action_cancel)).performClick()
-        composeRule.waitUntilDoesNotExist(hasText(string(R.string.export_plain_warning)))
+        composeRule.waitUntilDoesNotExist(hasText(string(R.string.export_plain_warning)), UI_TIMEOUT_MILLIS)
     }
 }

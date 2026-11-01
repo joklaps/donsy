@@ -29,7 +29,7 @@ import be.kodeworks.donsy.data.db.entity.TaskEntity
         FocusSessionEntity::class,
         EnergyCheckInEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
     autoMigrations = [
         // 2: focus_sessions.paused_at
@@ -40,6 +40,8 @@ import be.kodeworks.donsy.data.db.entity.TaskEntity
         AutoMigration(from = 3, to = 4),
         // 5: tasks.repeat_days, tasks.routine_done_on (routines)
         AutoMigration(from = 4, to = 5),
+        // 6: tasks.due_reminder (the bell next to a due time)
+        AutoMigration(from = 5, to = 6),
     ],
 )
 @TypeConverters(Converters::class)

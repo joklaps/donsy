@@ -16,3 +16,10 @@ fun quantityString(@PluralsRes id: Int, count: Int): String =
 
 /** A bottom-navigation item; its label also appears as the screen title, so match the selectable node. */
 fun navItem(@StringRes label: Int): SemanticsMatcher = hasText(string(label)) and isSelectable()
+
+/**
+ * How long UI tests wait for content. Compose's default (1 s) is too short for the first test in a
+ * fresh Robolectric sandbox during a busy `./gradlew check`: Room, Hilt and the first composition
+ * all start cold, and `waitUntil…` then timed out now and then. A passing wait returns at once.
+ */
+const val UI_TIMEOUT_MILLIS = 5_000L

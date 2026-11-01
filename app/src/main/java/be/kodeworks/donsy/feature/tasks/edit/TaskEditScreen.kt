@@ -20,6 +20,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -27,6 +29,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -69,10 +72,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import be.kodeworks.donsy.R
 import be.kodeworks.donsy.domain.model.Effort
 import be.kodeworks.donsy.feature.tasks.components.EstimateChoices
-import be.kodeworks.donsy.feature.tasks.components.ReminderPermissionCard
 import be.kodeworks.donsy.feature.tasks.components.effortText
 import be.kodeworks.donsy.feature.tasks.components.estimateText
 import be.kodeworks.donsy.ui.components.ScrollIndicatorDefaults
+import be.kodeworks.donsy.ui.components.SettingsPointer
 import be.kodeworks.donsy.ui.components.scrollIndicators
 import be.kodeworks.donsy.ui.format.DateFormats
 import java.time.Instant
@@ -85,6 +88,7 @@ import java.time.ZoneOffset
 fun TaskEditScreen(
     onClose: () -> Unit,
     onSaved: (TaskEditResult) -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: TaskEditViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -134,14 +138,14 @@ fun TaskEditScreen(
         },
     ) { padding ->
         if (!uiState.isLoading) {
-            TaskForm(uiState, viewModel, Modifier.padding(padding))
+            TaskForm(uiState, viewModel, onOpenSettings, Modifier.padding(padding))
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TaskForm(uiState: TaskEditUiState, viewModel: TaskEditViewModel, modifier: Modifier = Modifier) {
+private fun TaskForm(uiState: TaskEditUiState, viewModel: TaskEditViewModel, onOpenSettings: () -> Unit, modifier: Modifier = Modifier) {
     val titleFocus = remember { FocusRequester() }
     val scrollState = rememberScrollState()
     Column(
@@ -178,18 +182,11 @@ private fun TaskForm(uiState: TaskEditUiState, viewModel: TaskEditViewModel, mod
         RepeatField(uiState, viewModel)
         if (uiState.isRoutine) {
             RemindAtField(uiState.dueTime, viewModel::setDueTime)
-            uiState.missingPermission?.let { missing ->
-                val askedBefore by viewModel.notificationPermissionAsked.collectAsStateWithLifecycle(initialValue = true)
-                ReminderPermissionCard(
-                    missing = missing,
-                    message = stringResource(R.string.reminders_permission_body),
-                    notificationsAskedBefore = askedBefore,
-                    onNotificationsAsked = viewModel::markNotificationPermissionAsked,
-                    onResult = viewModel::refreshPermissions,
-                )
-            }
+            if (uiState.routineRemindersOff) SettingsPointer(stringResource(R.string.reminders_off_body), onOpenSettings)
         } else {
-            DueDateField(uiState.dueDate, uiState.dueTime, viewModel::setDueDate, viewModel::setDueTime)
+            DueDateField(uiState, viewModel)
+            // A due time gives a heads-up; the task saves either way.
+            if (uiState.dueReminderOff) SettingsPointer(stringResource(R.string.due_reminder_off_body), onOpenSettings)
             OrdinaryTaskFields(uiState, viewModel)
         }
     }
@@ -199,7 +196,7 @@ private fun TaskForm(uiState: TaskEditUiState, viewModel: TaskEditViewModel, mod
     }
 }
 
-/** Estimate, effort and importance only feed suggestions, which never include routines. */
+/** Estimate, effort and importance feed suggestions, which never include routines; the estimate also times the heads-up. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OrdinaryTaskFields(uiState: TaskEditUiState, viewModel: TaskEditViewModel) {
@@ -339,12 +336,9 @@ private fun FormSection(title: String, help: String? = null, content: @Composabl
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DueDateField(
-    dueDate: LocalDate?,
-    dueTime: LocalTime?,
-    onChange: (LocalDate?) -> Unit,
-    onTimeChange: (LocalTime?) -> Unit,
-) {
+private fun DueDateField(uiState: TaskEditUiState, viewModel: TaskEditViewModel) {
+    val dueDate = uiState.dueDate
+    val onChange = viewModel::setDueDate
     var picking by rememberSaveable { mutableStateOf(false) }
     FormSection(stringResource(R.string.task_field_due)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -361,7 +355,11 @@ private fun DueDateField(
                 OutlinedButton(onClick = { onChange(null) }) { Text(stringResource(R.string.action_remove_date)) }
             }
         }
-        if (dueDate != null) DueTimeRow(dueTime, onTimeChange)
+        if (dueDate != null) {
+            DueTimeRow(uiState.dueTime, viewModel::setDueTime) {
+                if (uiState.showsBell) ReminderBell(uiState.dueReminder, viewModel::toggleDueReminder)
+            }
+        }
     }
     if (picking) {
         // The date picker works in UTC milliseconds at midnight.
@@ -383,10 +381,13 @@ private fun DueDateField(
     }
 }
 
-/** Without a chosen time a task is due by the end of its day, so the default reads "Before midnight". */
+/**
+ * Without a chosen time a task is due by the end of its day, so the default reads "Before midnight".
+ * [bell] comes last, after "Remove time".
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DueTimeRow(dueTime: LocalTime?, onChange: (LocalTime?) -> Unit) {
+private fun DueTimeRow(dueTime: LocalTime?, onChange: (LocalTime?) -> Unit, bell: @Composable () -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = { picking = true }) {
@@ -395,9 +396,27 @@ private fun DueTimeRow(dueTime: LocalTime?, onChange: (LocalTime?) -> Unit) {
         if (dueTime != null) {
             OutlinedButton(onClick = { onChange(null) }) { Text(stringResource(R.string.action_remove_time)) }
         }
+        bell()
     }
     if (picking) {
         PickTimeDialog(initial = dueTime ?: LocalTime.of(23, 59), onPicked = { onChange(it); picking = false }, onDismiss = { picking = false })
+    }
+}
+
+/** On: a heads-up before the due time (earlier by the estimate). Starts on for every new due time. */
+@Composable
+private fun ReminderBell(on: Boolean, onToggle: () -> Unit) {
+    val state = stringResource(if (on) R.string.task_due_reminder_on else R.string.task_due_reminder_off)
+    IconToggleButton(
+        checked = on,
+        onCheckedChange = { onToggle() },
+        modifier = Modifier.semantics { stateDescription = state },
+    ) {
+        Icon(
+            if (on) Icons.Filled.NotificationsActive else Icons.Outlined.NotificationsOff,
+            contentDescription = stringResource(R.string.task_due_reminder),
+            tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

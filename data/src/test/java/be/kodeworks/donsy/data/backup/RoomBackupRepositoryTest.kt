@@ -75,6 +75,7 @@ class RoomBackupRepositoryTest {
         tasks.addSteps(essay, listOf("Outline", "Write", "Check"))
         val outline = tasks.observeTask(essay).first()!!.subtasks.first().id
         tasks.setStepDone(outline, true)
+        tasks.create(TaskDraft(title = "Call the dentist", dueDate = LocalDate.of(2026, 11, 4), dueTime = LocalTime.of(9, 0), dueReminder = false))
         val pill = tasks.create(TaskDraft(title = "Pill", repeatDays = RepeatDays.EVERY_DAY, dueTime = LocalTime.of(8, 0)))!!
         tasks.setRoutineDone(pill, true)
         val done = tasks.create(TaskDraft(title = "Done"))!!
@@ -142,7 +143,7 @@ class RoomBackupRepositoryTest {
 
         // Tasks: Essay, Done, Archived, Plan the party. Notes: the one still in the inbox.
         assertEquals(
-            BackupSummary(exportedAt = time.now, tasks = 4, routines = 1, notes = 1, focusSessions = 1, recentlyDeleted = 2),
+            BackupSummary(exportedAt = time.now, tasks = 5, routines = 1, notes = 1, focusSessions = 1, recentlyDeleted = 2),
             summary,
         )
     }
@@ -221,6 +222,15 @@ class RoomBackupRepositoryTest {
         assertTrue(missingTask != file && unknownStatus != file)
         assertEquals(BackupReadResult.NotABackup, newPhone.backups.read(missingTask.encodeToByteArray(), passphrase = null))
         assertEquals(BackupReadResult.NotABackup, newPhone.backups.read(unknownStatus.encodeToByteArray(), passphrase = null))
+    }
+
+    @Test
+    fun tasksFromAnExportWithoutTheBellKeepTheirHeadsUp() = runTest {
+        phone.fill()
+        val older = phone.backups.export(passphrase = null).decodeToString().replace(Regex("\"dueReminder\":(true|false),"), "")
+
+        assertEquals(RestoreResult.Restored, newPhone.backups.restore(newPhone.read(older.encodeToByteArray())))
+        assertTrue(newPhone.database.backupDao().tasks().all { it.dueReminder })
     }
 
     @Test

@@ -11,18 +11,18 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Instant
 import javax.inject.Inject
 
-/** One alarm for the next routine reminder; [RoutineReminders] sets the following one when it fires. */
-interface RoutineAlarmScheduler {
+/** One alarm for the next reminder of any task; [TaskReminders] sets the following one when it fires. */
+interface ReminderAlarmScheduler {
     /** Replaces any earlier alarm. [at] is wall-clock time: "8:00" follows clock and time zone changes. */
     fun schedule(at: Instant)
 
     fun cancel()
 }
 
-class AndroidRoutineAlarmScheduler @Inject constructor(
+class AndroidReminderAlarmScheduler @Inject constructor(
     @ApplicationContext private val context: Context,
     private val permissions: ReminderPermissions,
-) : RoutineAlarmScheduler {
+) : ReminderAlarmScheduler {
 
     private val alarmManager: AlarmManager = checkNotNull(context.getSystemService())
 
@@ -30,7 +30,7 @@ class AndroidRoutineAlarmScheduler @Inject constructor(
         if (permissions.alarmsAllowed()) {
             alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), pendingIntent())
         } else {
-            // The permission was withdrawn after the routine was made: better late than never.
+            // Not given for a due time, or withdrawn after a routine was made: better late than never.
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), pendingIntent())
         }
     }

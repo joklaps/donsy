@@ -2,15 +2,7 @@
 
 package be.kodeworks.donsy.feature.focus
 
-import android.Manifest
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import android.text.format.DateUtils
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +34,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -50,7 +41,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,6 +56,7 @@ import be.kodeworks.donsy.feature.tasks.components.minutesText
 import be.kodeworks.donsy.ui.components.DonsyCard
 import be.kodeworks.donsy.ui.components.ScrollIndicatorDefaults
 import be.kodeworks.donsy.ui.components.SectionHeader
+import be.kodeworks.donsy.ui.components.SettingsPointer
 import be.kodeworks.donsy.ui.components.TabTopBar
 import be.kodeworks.donsy.ui.components.scrollIndicators
 
@@ -75,28 +66,10 @@ fun FocusScreen(
     viewModel: FocusViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val permissionAsked by viewModel.notificationPermissionAsked.collectAsStateWithLifecycle(initialValue = true)
-    val context = LocalContext.current
 
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose {}
-    }
-
-    // The notification permission is asked once, in context: when the first session starts.
-    // The session starts whatever the answer is.
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        viewModel.start()
-    }
-    val start = {
-        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        if (needsPermission && !permissionAsked) {
-            viewModel.markNotificationPermissionAsked()
-            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            viewModel.start()
-        }
     }
 
     Scaffold(topBar = { TabTopBar(stringResource(R.string.tab_focus), onOpenSettings) }) { padding ->
@@ -112,7 +85,7 @@ fun FocusScreen(
         ) {
             when (val state = uiState) {
                 FocusUiState.Loading -> Unit
-                is FocusUiState.Setup -> Setup(state, viewModel, onStart = start)
+                is FocusUiState.Setup -> Setup(state, viewModel, onOpenSettings)
                 is FocusUiState.Active -> Running(state, viewModel)
                 is FocusUiState.Ended -> Ended(state, viewModel)
             }
@@ -125,7 +98,7 @@ private val TextInset = Modifier.padding(horizontal = 12.dp)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Setup(state: FocusUiState.Setup, viewModel: FocusViewModel, onStart: () -> Unit) {
+private fun Setup(state: FocusUiState.Setup, viewModel: FocusViewModel, onOpenSettings: () -> Unit) {
     var choosing by rememberSaveable { mutableStateOf(false) }
 
     SectionHeader(stringResource(R.string.focus_setup_title), help = stringResource(R.string.focus_setup_help))
@@ -164,11 +137,12 @@ private fun Setup(state: FocusUiState.Setup, viewModel: FocusViewModel, onStart:
         }
     }
 
-    Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
+    Button(onClick = viewModel::start, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.action_start_focus))
     }
 
-    if (state.offerPreciseAlerts) PreciseAlertsOffer(viewModel)
+    // Permissions are asked for in Settings only; the session runs either way.
+    if (state.notificationsOff) SettingsPointer(stringResource(R.string.focus_notifications_off_body), onOpenSettings)
 
     if (choosing) {
         AlertDialog(
@@ -192,28 +166,6 @@ private fun Setup(state: FocusUiState.Setup, viewModel: FocusViewModel, onStart:
             },
             confirmButton = { OutlinedButton(onClick = { choosing = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
-    }
-}
-
-/** Asked once, in context: on-time end alerts need Android's exact-alarm permission. */
-@Composable
-private fun PreciseAlertsOffer(viewModel: FocusViewModel) {
-    val context = LocalContext.current
-    DonsyCard(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.focus_precise_offer_title), style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.focus_precise_offer_body), style = MaterialTheme.typography.bodyMedium)
-            Row(modifier = Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = viewModel::declinePreciseAlerts) { Text(stringResource(R.string.action_no_thanks)) }
-                Button(onClick = {
-                    if (viewModel.acceptPreciseAlerts() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        context.startActivity(
-                            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.fromParts("package", context.packageName, null)),
-                        )
-                    }
-                }) { Text(stringResource(R.string.action_allow)) }
-            }
-        }
     }
 }
 

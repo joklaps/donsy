@@ -263,6 +263,12 @@
     <string name="task_due_time_none">Before midnight</string>
     <!-- Button that removes the chosen due time, so the task is due by the end of the day again. -->
     <string name="action_remove_time">Remove time</string>
+    <!-- Task editor: accessibility label of the bell next to a due time; when on, a notification comes before the task is due (earlier by its estimate). -->
+    <string name="task_due_reminder">Heads-up before it\'s due</string>
+    <!-- Task editor: spoken state of the due-time bell when it is on. -->
+    <string name="task_due_reminder_on">On</string>
+    <!-- Task editor: spoken state of the due-time bell when it is off. -->
+    <string name="task_due_reminder_off">Off</string>
     <!-- Editor section heading: whether the task comes back on certain days (a "routine"). -->
     <string name="task_field_repeat">Repeat</string>
     <!-- Editor: short help under the Repeat heading, shown after tapping its ?. Choosing days turns the task into a routine. -->
@@ -288,7 +294,7 @@
     <!-- Editor section heading for the time estimate. -->
     <string name="task_field_estimate">How long might it take?</string>
     <!-- Editor: short help under the estimate heading, shown after tapping its ?. Takes away the pressure to fill it in. -->
-    <string name="task_field_estimate_help">Optional. Helps Donsy suggest something that fits your time.</string>
+    <string name="task_field_estimate_help">Optional. Helps Donsy suggest something that fits your time, and give a heads-up early enough when the task has a due time.</string>
     <!-- Editor section heading for the effort level. -->
     <string name="task_field_effort">How much energy does it need?</string>
     <!-- Editor: short help under the energy heading, shown after tapping its ?. Links to the energy question on Home. -->
@@ -485,14 +491,8 @@
     <string name="settings_focus_lengths_body">Choose the lengths you want to pick from on the Focus screen.</string>
     <!-- Settings: the session length that is selected when the Focus screen opens. Also the dialog title. -->
     <string name="settings_focus_default">Preselected length</string>
-    <!-- Focus set-up card, asked once: offer exact end-of-session alerts. -->
-    <string name="focus_precise_offer_title">Get the end alert right on time?</string>
-    <!-- Focus set-up card: why permission is needed. -->
-    <string name="focus_precise_offer_body">Without your permission, Android can send it a few minutes late. You can change this later in Settings.</string>
-    <!-- Button: give the permission. -->
-    <string name="action_allow">Allow</string>
-    <!-- Button: decline politely. -->
-    <string name="action_no_thanks">No thanks</string>
+    <!-- Focus set-up, while notifications are off. Calm, factual; a button to Settings follows. -->
+    <string name="focus_notifications_off_body">Notifications are off, so the end of a session only shows here in the app. You can turn them on in Settings.</string>
 
     <!-- Tasks list section with tasks that repeat on set days. -->
     <string name="tasks_section_routines">Routines (repeating)</string>
@@ -508,14 +508,12 @@
     <string name="action_routine_done_named">Mark %1$s done for today</string>
     <!-- Accessibility label of a ticked routine's checkbox. %1$s = routine title. -->
     <string name="action_routine_undo_named">Mark %1$s not done yet</string>
-    <!-- Shown when making a routine without the needed permissions. Calm, factual. -->
-    <string name="reminders_permission_body">Routines remind you at the time you choose. For that, Donsy needs to send notifications and set alarms.</string>
-    <!-- Shown above the routines when a needed permission was switched off later. -->
-    <string name="reminders_off_body">Reminders for your routines are off. Allow them so Donsy can remind you on time.</string>
-    <!-- Button: ask for (or open the settings for) notifications. -->
-    <string name="action_allow_notifications">Allow notifications</string>
-    <!-- Button: open Android's "Alarms &amp; reminders" setting for Donsy. -->
-    <string name="action_allow_alarms">Allow alarms</string>
+    <!-- Shown above the routines and in the routine editor while notifications or alarms are off. Calm, factual; a button to Settings follows. -->
+    <string name="reminders_off_body">Reminders for your routines are off or may come late. You can turn them on in Settings.</string>
+    <!-- Shown in the task editor once a due date has a time, while notifications are off. Calm, factual; saving works anyway; a button to Settings follows. -->
+    <string name="due_reminder_off_body">Notifications are off, so Donsy can\'t give you a heads-up before this task is due. You can turn them on in Settings.</string>
+    <!-- Button under a short note that something needs a permission: opens Donsy's Settings screen. -->
+    <string name="action_go_to_settings">Go to Settings</string>
     <!-- Notification channel name (Android settings) for routine reminders. -->
     <string name="notification_channel_routines">Routines</string>
     <!-- Notification channel description (Android settings). -->
@@ -524,10 +522,30 @@
     <string name="notification_routine_text">It\'s %1$s: time for this routine.</string>
     <!-- Action button on a routine reminder: mark the routine done for today. Keep very short. -->
     <string name="action_routine_done">Done</string>
+    <!-- Notification channel name (Android settings) for the heads-up before a task's due time. -->
+    <string name="notification_channel_due">Tasks with a time</string>
+    <!-- Notification channel description (Android settings). -->
+    <string name="notification_channel_due_description">A heads-up before a task with a time is due, earlier by its estimate.</string>
+    <!-- Text of the heads-up for a task without an estimate, at its due time; the title is the task. %1$s = time. Neutral, no pressure. -->
+    <string name="notification_due_text">Due at %1$s.</string>
+    <!-- Text of the heads-up that comes the estimate before the due time; the title is the task. %1$s = due time, %2$s = estimate ("30 min", "1 hour or more"). Kind, no pressure. -->
+    <string name="notification_due_text_estimate">Due at %1$s. You thought it might take %2$s, so now is a good moment to start.</string>
 
     <!-- ===== Data safety: Settings, export/restore, Recently deleted, Archive ===== -->
     <!-- Settings: heading band above language, focus and alert settings. -->
     <string name="settings_section_general">General</string>
+    <!-- Settings section heading: what Android has to allow (notifications, alarms). -->
+    <string name="settings_section_permissions">Permissions</string>
+    <!-- Settings: short note under the Permissions heading. -->
+    <string name="settings_permissions_body">Donsy works without these, but then reminders and alerts stay away or come late.</string>
+    <!-- Settings: switch showing whether Donsy may send notifications; tapping opens Android's dialog or settings. -->
+    <string name="settings_notifications">Notifications</string>
+    <!-- Settings: what notifications are used for. -->
+    <string name="settings_notifications_body">For routine reminders, a heads-up before a task with a time, and the end of a focus session.</string>
+    <!-- Settings: switch for Android's "Alarms &amp; reminders" permission; use the name Android shows in its settings. -->
+    <string name="settings_alarms">Alarms &amp; reminders</string>
+    <!-- Settings: what exact alarms are used for. -->
+    <string name="settings_alarms_body">So reminders come at the exact time. Without it, Android can send them a few minutes late.</string>
     <!-- Settings: heading band above export, restore, recently deleted and archive. -->
     <string name="settings_section_data">Your data</string>
     <!-- Settings, under "Your data": why exporting matters. Calm and factual, no scare tone. -->

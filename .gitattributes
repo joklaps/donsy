@@ -2,8 +2,12 @@
 gradlew text eol=lf
 
 # Private: left out of the public code-only repository (scripts/publish-public.sh uses git archive).
-docs/                     export-ignore
-CLAUDE.md                 export-ignore
-donsyapp.txt              export-ignore
-website/                  export-ignore
-scripts/publish-public.sh export-ignore
+docs/                           export-ignore
+CLAUDE.md                       export-ignore
+donsyapp.txt                    export-ignore
+website/                        export-ignore
+scripts/publish-public.sh       export-ignore
+scripts/publish-website.sh      export-ignore
+scripts/website-screenshots.sh  export-ignore
+scripts/screenshot-demo-data.py export-ignore
+website-image/                  export-ignore

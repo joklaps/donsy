@@ -4,11 +4,12 @@ package be.kodeworks.donsy.feature.focus
 
 import androidx.lifecycle.SavedStateHandle
 import be.kodeworks.donsy.core.focus.FocusTarget
+import be.kodeworks.donsy.core.routine.MissingReminderPermission
 import be.kodeworks.donsy.domain.model.FocusSessionStatus
 import be.kodeworks.donsy.domain.model.TaskDraft
 import be.kodeworks.donsy.domain.model.TaskStatus
 import be.kodeworks.donsy.feature.tasks.components.StepPosition
-import be.kodeworks.donsy.testing.FakeFocusAlarmScheduler
+import be.kodeworks.donsy.testing.FakeReminderPermissions
 import be.kodeworks.donsy.testing.FocusTestRig
 import be.kodeworks.donsy.testing.MainDispatcherRule
 import kotlinx.coroutines.CoroutineScope
@@ -37,9 +38,10 @@ class FocusViewModelTest {
 
     private val scope = CoroutineScope(SupervisorJob())
     private val rig by lazy { FocusTestRig(scope, tempFolder.root) }
+    private val permissions = FakeReminderPermissions()
 
     // Lazy: viewModelScope must be created after MainDispatcherRule has installed the test dispatcher.
-    private val viewModel by lazy { FocusViewModel(SavedStateHandle(), rig.manager, rig.tasks, rig.preferences, rig.time, rig.alarms) }
+    private val viewModel by lazy { FocusViewModel(SavedStateHandle(), rig.manager, rig.tasks, rig.preferences, rig.time, permissions) }
 
     @After
     fun tearDown() {
@@ -299,29 +301,14 @@ class FocusViewModelTest {
     }
 
     @Test
-    fun onTimeAlertsAreOfferedOnceUntilAnswered() = runTest {
-        assertTrue(state<FocusUiState.Setup>().offerPreciseAlerts)
+    fun setupMentionsNotificationsBeingOffUntilTheyAreAllowed() = runTest {
+        permissions.missing = MissingReminderPermission.NOTIFICATIONS
+        assertTrue(state<FocusUiState.Setup>().notificationsOff)
 
-        assertTrue(viewModel.acceptPreciseAlerts()) // permission still needed: open Android's screen
-        state<FocusUiState.Setup> { !it.offerPreciseAlerts }
-        assertTrue(rig.preferences.preciseEndAlerts.first())
-    }
-
-    @Test
-    fun declinedOnTimeAlertsAreNotOfferedAgain() = runTest {
-        state<FocusUiState.Setup> { it.offerPreciseAlerts }
-        viewModel.declinePreciseAlerts()
-        state<FocusUiState.Setup> { !it.offerPreciseAlerts }
-        assertEquals(false, rig.preferences.preciseEndAlerts.first())
-    }
-
-    @Test
-    fun noOfferWhereExactAlarmsNeedNoPermission() = runTest {
-        val rigWithoutPermission = FocusTestRig(scope, tempFolder.newFolder(), alarms = FakeFocusAlarmScheduler(exactAllowed = true, exactNeedsPermission = false))
-        val vm = FocusViewModel(SavedStateHandle(), rigWithoutPermission.manager, rigWithoutPermission.tasks, rigWithoutPermission.preferences, rigWithoutPermission.time, rigWithoutPermission.alarms)
-        val setup = vm.uiState.first { it is FocusUiState.Setup } as FocusUiState.Setup
-        assertEquals(false, setup.offerPreciseAlerts)
-        rigWithoutPermission.close()
+        // Allowed in Settings; noticed when the Focus screen comes back.
+        permissions.missing = null
+        viewModel.refresh()
+        state<FocusUiState.Setup> { !it.notificationsOff }
     }
 
     @Test

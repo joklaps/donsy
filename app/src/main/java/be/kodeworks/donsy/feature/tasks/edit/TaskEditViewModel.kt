@@ -8,7 +8,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import be.kodeworks.donsy.core.routine.MissingReminderPermission
 import be.kodeworks.donsy.core.routine.ReminderPermissions
-import be.kodeworks.donsy.data.preferences.UserPreferencesRepository
 import be.kodeworks.donsy.domain.model.Effort
 import be.kodeworks.donsy.domain.model.Importance
 import be.kodeworks.donsy.domain.model.RepeatDays
@@ -46,12 +45,14 @@ data class TaskEditUiState(
     val dueDate: LocalDate? = null,
     /** Null means the end of [dueDate]; for a routine, the reminder time (required). */
     val dueTime: LocalTime? = null,
+    /** The bell next to the due time: on by default, so the user turns the heads-up off, not on. */
+    val dueReminder: Boolean = true,
     val estimateMinutes: Int? = null,
     val effort: Effort? = null,
     val repeat: RepeatChoice = RepeatChoice.NEVER,
     /** The days chosen under [RepeatChoice.PICK_DAYS]. */
     val pickedDays: Set<DayOfWeek> = emptySet(),
-    /** What Android still has to allow; a routine can't be saved until it is null. */
+    /** What Android doesn't allow (yet); asked for in Settings, the editor only points there. */
     val missingPermission: MissingReminderPermission? = null,
     val isSaving: Boolean = false,
 ) {
@@ -64,9 +65,21 @@ data class TaskEditUiState(
         RepeatChoice.PICK_DAYS -> RepeatDays.of(pickedDays)
     }
 
-    /** A routine needs days, a time and Android's permission to remind on time. */
+    /** The bell shows once an ordinary task has a due date and a time: only then can it remind. */
+    val showsBell: Boolean get() = !isRoutine && dueDate != null && dueTime != null
+
+    /** The task will get a heads-up before its due time (see DueReminders). */
+    val hasDueReminder: Boolean get() = showsBell && dueReminder
+
+    /** A routine's reminder needs notifications, and exact alarms to come on time. */
+    val routineRemindersOff: Boolean get() = isRoutine && missingPermission != null
+
+    /** The heads-up needs notifications; without exact alarms it may just come a little late. */
+    val dueReminderOff: Boolean get() = hasDueReminder && missingPermission == MissingReminderPermission.NOTIFICATIONS
+
+    /** A routine needs days and a time; permissions are not required (see [routineRemindersOff]). */
     val canSave: Boolean get() = !isLoading && !isSaving && title.isNotBlank() &&
-        (!isRoutine || (repeatDays != null && dueTime != null && missingPermission == null))
+        (!isRoutine || (repeatDays != null && dueTime != null))
 }
 
 sealed interface TaskEditResult {
@@ -81,7 +94,6 @@ class TaskEditViewModel @Inject constructor(
     private val tasks: TaskRepository,
     private val brainDump: BrainDumpRepository,
     private val permissions: ReminderPermissions,
-    private val preferences: UserPreferencesRepository,
 ) : ViewModel() {
 
     private val route = savedStateHandle.toRoute<TaskEditRoute>()
@@ -107,6 +119,7 @@ class TaskEditViewModel @Inject constructor(
                             isImportant = task.importance == Importance.HIGH,
                             dueDate = task.dueDate,
                             dueTime = task.dueTime,
+                            dueReminder = task.dueReminder,
                             estimateMinutes = task.estimateMinutes,
                             effort = task.effort,
                             repeat = task.repeatDays.toChoice(),
@@ -128,8 +141,6 @@ class TaskEditViewModel @Inject constructor(
         }
     }
 
-    val notificationPermissionAsked: Flow<Boolean> = preferences.notificationPermissionAsked
-
     fun setTitle(value: String) = state.update { it.copy(title = value) }
 
     fun setNotes(value: String) = state.update { it.copy(notes = value) }
@@ -146,6 +157,8 @@ class TaskEditViewModel @Inject constructor(
         if (it.dueDate == null && !it.isRoutine) it else it.copy(dueTime = value)
     }
 
+    fun toggleDueReminder() = state.update { it.copy(dueReminder = !it.dueReminder) }
+
     /** Back to "Never" drops a routine's time unless a due date gives it meaning again. */
     fun setRepeat(choice: RepeatChoice) = state.update {
         it.copy(repeat = choice, dueTime = if (choice == RepeatChoice.NEVER && it.dueDate == null) null else it.dueTime)
@@ -155,12 +168,8 @@ class TaskEditViewModel @Inject constructor(
         it.copy(pickedDays = if (day in it.pickedDays) it.pickedDays - day else it.pickedDays + day)
     }
 
-    /** Permissions are given in Android's settings, outside the app: check again on return. */
+    /** Permissions are given in Settings or Android's settings: check again on return. */
     fun refreshPermissions() = state.update { it.copy(missingPermission = permissions.missing()) }
-
-    fun markNotificationPermissionAsked() {
-        viewModelScope.launch { preferences.markNotificationPermissionAsked() }
-    }
 
     /** Choosing the selected estimate again clears it. */
     fun toggleEstimate(minutes: Int) = state.update {
@@ -180,6 +189,7 @@ class TaskEditViewModel @Inject constructor(
             importance = if (current.isImportant) Importance.HIGH else Importance.NORMAL,
             dueDate = current.dueDate.takeUnless { current.isRoutine },
             dueTime = current.dueTime,
+            dueReminder = current.dueReminder,
             repeatDays = current.repeatDays,
             estimateMinutes = current.estimateMinutes,
             effort = current.effort,

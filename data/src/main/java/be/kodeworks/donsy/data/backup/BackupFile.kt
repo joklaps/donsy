@@ -36,6 +36,8 @@ internal data class TaskJson(
     val importance: String,
     val dueDate: String? = null,
     val dueTime: String? = null,
+    /** Optional: exports from before the bell have none, and their tasks keep reminding. */
+    val dueReminder: Boolean = true,
     val repeatDays: Int? = null,
     val routineDoneOn: String? = null,
     val estimateMinutes: Int? = null,

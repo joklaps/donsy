@@ -203,6 +203,7 @@ fun DonsyApp(
                             TaskEditResult.Updated -> navController.popBackStack()
                         }
                     },
+                    onOpenSettings = openSettings,
                 )
             }
         }

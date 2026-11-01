@@ -5,7 +5,7 @@ package be.kodeworks.donsy
 import android.app.Application
 import be.kodeworks.donsy.core.di.ApplicationScope
 import be.kodeworks.donsy.core.focus.FocusSessionManager
-import be.kodeworks.donsy.core.routine.RoutineReminders
+import be.kodeworks.donsy.core.routine.TaskReminders
 import be.kodeworks.donsy.data.maintenance.DataPurger
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -22,7 +22,7 @@ class DonsyApplication : Application() {
     lateinit var focusSessionManager: FocusSessionManager
 
     @Inject
-    lateinit var routineReminders: RoutineReminders
+    lateinit var taskReminders: TaskReminders
 
     @Inject
     @ApplicationScope
@@ -34,6 +34,6 @@ class DonsyApplication : Application() {
         // Completes a session that ran out while the app was gone, or restores its alarm and notification.
         applicationScope.launch { focusSessionManager.recover(userPresent = false) }
         // Shows due routine reminders and sets the next alarm, again after every task change.
-        applicationScope.launch { routineReminders.keepInSync() }
+        applicationScope.launch { taskReminders.keepInSync() }
     }
 }

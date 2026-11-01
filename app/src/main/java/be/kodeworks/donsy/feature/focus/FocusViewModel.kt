@@ -5,10 +5,10 @@ package be.kodeworks.donsy.feature.focus
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import be.kodeworks.donsy.core.focus.FocusAlarmScheduler
 import be.kodeworks.donsy.core.focus.FocusSessionManager
 import be.kodeworks.donsy.core.focus.FocusSummary
 import be.kodeworks.donsy.core.focus.FocusTarget
+import be.kodeworks.donsy.core.routine.ReminderPermissions
 import be.kodeworks.donsy.data.preferences.UserPreferencesRepository
 import be.kodeworks.donsy.domain.focus.FocusDurations
 import be.kodeworks.donsy.domain.focus.FocusSession
@@ -63,8 +63,8 @@ sealed interface FocusUiState {
         val durations: List<Int>,
         /** Tasks to choose from: each active task's first open step, or the task itself. */
         val options: List<TargetInfo>,
-        /** Offer on-time end alerts: they need permission and the user hasn't answered yet. */
-        val offerPreciseAlerts: Boolean = false,
+        /** Notifications are off, so the end of a session only shows in the app; Settings can change that. */
+        val notificationsOff: Boolean = false,
     ) : FocusUiState
 
     data class Active(
@@ -82,7 +82,7 @@ sealed interface FocusUiState {
     ) : FocusUiState
 }
 
-private data class SetupChoices(val target: FocusTarget?, val minutes: Int, val durations: List<Int>, val offerPreciseAlerts: Boolean)
+private data class SetupChoices(val target: FocusTarget?, val minutes: Int, val durations: List<Int>, val notificationsOff: Boolean)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -92,7 +92,7 @@ class FocusViewModel @Inject constructor(
     private val tasks: TaskRepository,
     private val preferences: UserPreferencesRepository,
     private val time: TimeSource,
-    private val alarms: FocusAlarmScheduler,
+    private val permissions: ReminderPermissions,
 ) : ViewModel() {
 
     /** The user's pick on this screen, or the default length from Settings. */
@@ -110,15 +110,8 @@ class FocusViewModel @Inject constructor(
     val offerToCompleteTask: StateFlow<Boolean> =
         completeTaskOffer.map { it != null }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    val notificationPermissionAsked: Flow<Boolean> = preferences.notificationPermissionAsked
-
-    /** Re-read on resume: the permission is granted in Android's settings, outside the app. */
-    private val canScheduleExact = MutableStateFlow(alarms.canScheduleExact())
-
-    private val offerPreciseAlerts: Flow<Boolean> =
-        combine(preferences.preciseEndAlerts, preferences.preciseAlertsOfferAnswered, canScheduleExact) { chosen, answered, allowed ->
-            alarms.exactNeedsPermission && !answered && !(chosen && allowed)
-        }
+    /** Re-read on resume: permissions are given in Settings or Android's settings. */
+    private val notificationsOff = MutableStateFlow(!permissions.notificationsAllowed())
 
     init {
         // A target handed over from Home's "Start".
@@ -147,12 +140,12 @@ class FocusViewModel @Inject constructor(
         }
     }
 
-    private val setupChoices = combine(selectedTarget, minutes, preferences.focusDurations, offerPreciseAlerts) { target, minutes, durations, offer ->
-        SetupChoices(target, minutes, durations, offer)
+    private val setupChoices = combine(selectedTarget, minutes, preferences.focusDurations, notificationsOff) { target, minutes, durations, off ->
+        SetupChoices(target, minutes, durations, off)
     }
 
     val uiState: StateFlow<FocusUiState> =
-        combine(ticking, manager.summary, tasks.observeTasks(), setupChoices) { active, summary, allTasks, (target, minutes, durations, offer) ->
+        combine(ticking, manager.summary, tasks.observeTasks(), setupChoices) { active, summary, allTasks, (target, minutes, durations, off) ->
             when {
                 active != null -> {
                     val (session, remaining) = active
@@ -170,7 +163,7 @@ class FocusViewModel @Inject constructor(
                     minutes = minutes,
                     durations = durations,
                     options = allTasks.filter { it.status == TaskStatus.ACTIVE }.map { it.asOption() },
-                    offerPreciseAlerts = offer,
+                    notificationsOff = off,
                 )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FocusUiState.Loading)
@@ -213,23 +206,9 @@ class FocusViewModel @Inject constructor(
 
     /** When the Focus screen comes back: catches up on anything that happened meanwhile. */
     fun refresh() {
-        canScheduleExact.value = alarms.canScheduleExact()
+        notificationsOff.value = !permissions.notificationsAllowed()
         launch { manager.recover(userPresent = false) }
     }
-
-    /**
-     * "Allow" on the on-time alerts card. Returns true when Android's permission screen should be
-     * opened to finish it.
-     */
-    fun acceptPreciseAlerts(): Boolean {
-        launch {
-            preferences.setPreciseEndAlerts(true)
-            preferences.markPreciseAlertsOfferAnswered()
-        }
-        return !alarms.canScheduleExact()
-    }
-
-    fun declinePreciseAlerts() = launch { preferences.markPreciseAlertsOfferAnswered() }
 
     /** "Mark this step done?" after a session. Checks off the step, or the task when it has no steps. */
     fun markTargetDone() {
@@ -293,8 +272,6 @@ class FocusViewModel @Inject constructor(
         subtaskId != null -> task.subtasks.firstOrNull { it.id == subtaskId }?.isDone ?: true
         else -> task.status == TaskStatus.DONE
     }
-
-    fun markNotificationPermissionAsked() = launch { preferences.markNotificationPermissionAsked() }
 
     private fun completeOnScreen(session: FocusSession) {
         if (completingSessionId == session.id) return

@@ -10,17 +10,24 @@ import androidx.core.content.getSystemService
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
-/** What Android still has to allow before routines can remind on time, asked for one at a time. */
+/** What Android still has to allow before reminders come on time; notifications matter most. */
 enum class MissingReminderPermission { NOTIFICATIONS, ALARMS }
 
 /**
- * Routines can't be used without both: a reminder that may arrive late or not at all is no help
- * for "take my pill at 8:00". Both can be withdrawn in system settings at any moment, so callers
- * check again when their screen resumes.
+ * Notifications and exact alarms, both asked for in Settings only (Settings → Permissions). Both
+ * can be given or withdrawn in Android's settings at any moment, so callers check again when their
+ * screen resumes.
  */
 interface ReminderPermissions {
-    /** Null when everything is allowed; otherwise the next thing to ask for. */
-    fun missing(): MissingReminderPermission?
+    /** Null when everything is allowed; otherwise the most important thing still missing. */
+    fun missing(): MissingReminderPermission? = when {
+        !notificationsAllowed() -> MissingReminderPermission.NOTIFICATIONS
+        !alarmsAllowed() -> MissingReminderPermission.ALARMS
+        else -> null
+    }
+
+    /** Covers both the Android 13+ runtime permission and notifications switched off by the user. */
+    fun notificationsAllowed(): Boolean
 
     /** Exact alarms; before Android 12 they need no permission. */
     fun alarmsAllowed(): Boolean
@@ -32,12 +39,7 @@ class AndroidReminderPermissions @Inject constructor(
 
     private val alarmManager: AlarmManager = checkNotNull(context.getSystemService())
 
-    override fun missing(): MissingReminderPermission? = when {
-        // Covers both the Android 13+ runtime permission and notifications switched off by the user.
-        !NotificationManagerCompat.from(context).areNotificationsEnabled() -> MissingReminderPermission.NOTIFICATIONS
-        !alarmsAllowed() -> MissingReminderPermission.ALARMS
-        else -> null
-    }
+    override fun notificationsAllowed(): Boolean = NotificationManagerCompat.from(context).areNotificationsEnabled()
 
     override fun alarmsAllowed(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()

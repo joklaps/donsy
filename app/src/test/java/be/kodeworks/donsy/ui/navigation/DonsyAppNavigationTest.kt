@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import be.kodeworks.donsy.HiltTestActivity
 import be.kodeworks.donsy.R
+import be.kodeworks.donsy.testing.UI_TIMEOUT_MILLIS
 import be.kodeworks.donsy.testing.navItem
 import be.kodeworks.donsy.testing.string
 import be.kodeworks.donsy.ui.theme.DonsyTheme
@@ -44,7 +45,7 @@ class DonsyAppNavigationTest {
 
     @Test
     fun startsOnHome() {
-        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.home_welcome_title)))
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.home_welcome_title)), UI_TIMEOUT_MILLIS)
         composeRule.onNode(navItem(R.string.tab_home)).assertIsSelected()
     }
 
@@ -58,7 +59,7 @@ class DonsyAppNavigationTest {
         ).forEach { (tab, content) ->
             composeRule.onNode(navItem(tab)).performClick()
             // BrainDump's empty state appears once the database has answered.
-            composeRule.waitUntilExactlyOneExists(hasText(string(content)))
+            composeRule.waitUntilExactlyOneExists(hasText(string(content)), UI_TIMEOUT_MILLIS)
         }
     }
 

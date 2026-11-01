@@ -13,12 +13,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** The routine alarm and a notification's "Done" action. */
+/** The reminder alarm (routines and due times alike) and a routine notification's "Done" action. */
 @AndroidEntryPoint
 class RoutineAlarmReceiver : BroadcastReceiver() {
 
     @Inject
-    lateinit var reminders: RoutineReminders
+    lateinit var reminders: TaskReminders
 
     @Inject
     @ApplicationScope
@@ -45,13 +45,13 @@ class RoutineAlarmReceiver : BroadcastReceiver() {
 
 /**
  * Alarms are lost on reboot and must follow clock and time zone changes; the exact-alarm
- * permission can also come back. Each of these re-runs [RoutineReminders.sync].
+ * permission can also come back. Each of these re-runs [TaskReminders.sync].
  */
 @AndroidEntryPoint
 class RoutineRescheduleReceiver : BroadcastReceiver() {
 
     @Inject
-    lateinit var reminders: RoutineReminders
+    lateinit var reminders: TaskReminders
 
     @Inject
     @ApplicationScope

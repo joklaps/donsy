@@ -2,13 +2,17 @@
 
 package be.kodeworks.donsy.feature.settings
 
+import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.icu.text.ListFormatter
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -50,6 +55,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -113,6 +119,22 @@ fun SettingsScreen(
         onPauseOrDispose {}
     }
 
+    // Permissions are asked for here only (docs/spec.md, "Permissions"). Notifications use Android's
+    // in-app dialog the first time; after that, and to switch them off, Android's settings open.
+    val notificationAskedBefore by viewModel.notificationPermissionAsked.collectAsStateWithLifecycle(initialValue = true)
+    val notificationLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.refresh() }
+    val askNotifications = {
+        val canAskInApp = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notificationAskedBefore &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (canAskInApp) {
+            viewModel.markNotificationPermissionAsked()
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+        }
+    }
+    val openAlarmSettings = { openExactAlarmSettings(context) }
+
     Scaffold(
         topBar = { BackTopBar(stringResource(R.string.settings_title), onNavigateBack) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -157,15 +179,12 @@ fun SettingsScreen(
                     supportingContent = { Text(stringResource(R.string.settings_precise_alerts_body)) },
                     trailingContent = { Switch(checked = uiState.preciseEndAlerts, onCheckedChange = null) },
                     modifier = Modifier.toggleable(value = uiState.preciseEndAlerts, role = Role.Switch) { enabled ->
-                        if (viewModel.setPreciseEndAlerts(enabled)) {
-                            // Android 12+: exact alarms need the user's permission, given in system settings.
-                            context.startActivity(
-                                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.fromParts("package", context.packageName, null)),
-                            )
-                        }
+                        // Android 12+: exact alarms need the user's permission, given in system settings.
+                        if (viewModel.setPreciseEndAlerts(enabled)) openExactAlarmSettings(context)
                     },
                 )
             }
+            permissionsSection(uiState, onNotifications = askNotifications, onAlarms = openAlarmSettings)
             item { SectionHeader(stringResource(R.string.settings_section_data), ListSectionHeaderPadding) }
             item {
                 Text(
@@ -283,6 +302,45 @@ fun SettingsScreen(
             },
             onDismiss = { choosingFocusDefault = false },
         )
+    }
+}
+
+/**
+ * Each switch shows what Android allows right now; tapping it opens the place to change that.
+ * Alarms & reminders exists from Android 12; before that exact alarms need no permission.
+ */
+private fun LazyListScope.permissionsSection(uiState: SettingsUiState, onNotifications: () -> Unit, onAlarms: () -> Unit) {
+    item { SectionHeader(stringResource(R.string.settings_section_permissions), ListSectionHeaderPadding) }
+    item {
+        Text(
+            stringResource(R.string.settings_permissions_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+    }
+    item {
+        PermissionSwitch(R.string.settings_notifications, R.string.settings_notifications_body, uiState.notificationsAllowed, onNotifications)
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) item {
+        PermissionSwitch(R.string.settings_alarms, R.string.settings_alarms_body, uiState.alarmsAllowed, onAlarms)
+    }
+}
+
+@Composable
+private fun PermissionSwitch(@StringRes title: Int, @StringRes body: Int, allowed: Boolean, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(stringResource(title)) },
+        supportingContent = { Text(stringResource(body)) },
+        trailingContent = { Switch(checked = allowed, onCheckedChange = null) },
+        modifier = Modifier.toggleable(value = allowed, role = Role.Switch) { onClick() },
+    )
+}
+
+/** Android 12+: the "Alarms & reminders" screen for Donsy, where it is allowed or withdrawn. */
+private fun openExactAlarmSettings(context: Context) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.fromParts("package", context.packageName, null)))
     }
 }
 
