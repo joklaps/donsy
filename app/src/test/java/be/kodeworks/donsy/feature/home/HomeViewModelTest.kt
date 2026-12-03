@@ -63,7 +63,20 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun suggestsNothingUntilATimeIsChosen() = runTest {
+        val id = tasks.create(TaskDraft("Laundry"))!!
+        content<HomeContent.ChooseTime>()
+
+        viewModel.toggleAvailableMinutes(15)
+        assertEquals(id, content<HomeContent.Suggestion>().taskId)
+
+        viewModel.toggleAvailableMinutes(15)
+        content<HomeContent.ChooseTime>()
+    }
+
+    @Test
     fun suggestsTheFirstOpenStepWithItsReasons() = runTest {
+        viewModel.toggleAvailableMinutes(60)
         val id = tasks.create(TaskDraft("Biology test", importance = Importance.HIGH))!!
         tasks.setStepDone(tasks.addStep(id, "Find the topics")!!, true)
         tasks.addStep(id, "Make flashcards")
@@ -77,6 +90,7 @@ class HomeViewModelTest {
 
     @Test
     fun showAnotherCyclesThroughAndCanStartOver() = runTest {
+        viewModel.toggleAvailableMinutes(60)
         val first = tasks.create(TaskDraft("First", importance = Importance.HIGH))!!
         val second = tasks.create(TaskDraft("Second"))!!
         assertEquals(first, content<HomeContent.Suggestion>().taskId)
@@ -95,6 +109,7 @@ class HomeViewModelTest {
 
     @Test
     fun notNowHidesTheTaskUntilTomorrowAndCanBeUndone() = runTest {
+        viewModel.toggleAvailableMinutes(60)
         val id = tasks.create(TaskDraft("Laundry"))!!
         content<HomeContent.Suggestion>()
 
@@ -112,6 +127,7 @@ class HomeViewModelTest {
 
     @Test
     fun notNowExpiresWhenTheScreenComesBackTheNextDay() = runTest {
+        viewModel.toggleAvailableMinutes(60)
         val id = tasks.create(TaskDraft("Laundry"))!!
         content<HomeContent.Suggestion>()
         viewModel.notNow()
@@ -133,11 +149,12 @@ class HomeViewModelTest {
         assertEquals(15, viewModel.uiState.value.availableMinutes)
 
         viewModel.toggleAvailableMinutes(15)
-        assertNull(viewModel.uiState.first { it.availableMinutes == null }.availableMinutes)
+        assertEquals(HomeContent.ChooseTime, viewModel.uiState.first { it.availableMinutes == null }.content)
     }
 
     @Test
     fun anEnergyCheckInChangesTheSuggestionAndTogglesOff() = runTest {
+        viewModel.toggleAvailableMinutes(60)
         tasks.create(TaskDraft("Big project", effort = Effort.HIGH))
         val light = tasks.create(TaskDraft("Water the plants", effort = Effort.LOW))!!
 
@@ -174,6 +191,7 @@ class HomeViewModelTest {
 
     @Test
     fun startHandsTheSuggestedStepToFocus() = runTest {
+        viewModel.toggleAvailableMinutes(60)
         val id = tasks.create(TaskDraft("Essay"))!!
         val step = tasks.addStep(id, "Outline")!!
         content<HomeContent.Suggestion> { it.stepId == step }

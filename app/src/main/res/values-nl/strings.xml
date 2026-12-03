@@ -169,7 +169,8 @@
     <string name="home_suggestion_label">Een nuttige volgende stap</string>
     <string name="home_time_label">Ik heb ongeveer…</string>
     <string name="home_energy_label">Mijn energie nu</string>
-    <string name="home_time_help">Optioneel. Zo kan Donsy iets voorstellen dat in je tijd past.</string>
+    <string name="home_time_help">Donsy stelt een volgende stap voor zodra je kiest hoeveel tijd je hebt, en kiest er een die erin past.</string>
+    <string name="home_choose_time_body">Kies hoeveel tijd je hebt, dan stelt Donsy één ding voor dat erin past.</string>
     <string name="home_energy_help">Optioneel. Met weinig energie krijg je een gemakkelijker voorstel.</string>
     <string name="energy_low">Laag</string>
     <string name="energy_medium">Gemiddeld</string>

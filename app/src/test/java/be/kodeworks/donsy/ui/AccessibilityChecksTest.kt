@@ -99,7 +99,10 @@ class AccessibilityChecksTest {
         check()
 
         composeRule.onNode(navItem(R.string.tab_home)).performClick()
-        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.home_suggestion_label)), UI_TIMEOUT_MILLIS)
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.home_choose_time_body)), UI_TIMEOUT_MILLIS)
+        check()
+        composeRule.onNodeWithText(string(R.string.estimate_hour_plus)).performClick()
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.action_show_another)), UI_TIMEOUT_MILLIS)
         check()
 
         composeRule.onNode(navItem(R.string.tab_focus)).performClick()

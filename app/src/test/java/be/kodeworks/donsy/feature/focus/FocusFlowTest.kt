@@ -85,6 +85,8 @@ class FocusFlowTest {
         composeRule.waitUntilExactlyOneExists(hasText("Outline") and !hasSetTextAction(), UI_TIMEOUT_MILLIS)
 
         composeRule.onNode(navItem(R.string.tab_home)).performClick()
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.estimate_hour_plus)), UI_TIMEOUT_MILLIS)
+        click(R.string.estimate_hour_plus)
         composeRule.waitUntilExactlyOneExists(hasText("Outline"), UI_TIMEOUT_MILLIS)
         click(R.string.action_start)
 

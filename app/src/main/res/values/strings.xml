@@ -317,7 +317,9 @@
     <!-- Home: label above the optional energy check-in (Low / Medium / High). -->
     <string name="home_energy_label">My energy right now</string>
     <!-- Home: short help under "I have about…", shown after tapping its ?. -->
-    <string name="home_time_help">Optional. Helps Donsy suggest something that fits your time.</string>
+    <string name="home_time_help">Donsy suggests a next step once you pick how much time you have, and picks one that fits.</string>
+    <!-- Home: shown in place of the suggestion until one of the "I have about…" chips above is chosen. -->
+    <string name="home_choose_time_body">Choose how much time you have, and Donsy suggests one thing that fits.</string>
     <!-- Home: short help under the energy heading, shown after tapping its ?. -->
     <string name="home_energy_help">Optional. With low energy you get a lighter suggestion.</string>
     <!-- Home energy check-in choice. Low energy is fine, never a failure. -->

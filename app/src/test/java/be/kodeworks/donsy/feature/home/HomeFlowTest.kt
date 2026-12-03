@@ -60,6 +60,12 @@ class HomeFlowTest {
         composeRule.onNode(navItem(R.string.tab_home)).performClick()
     }
 
+    /** Taps "1 hour or more" under "I have about…": Home suggests nothing before a time is chosen. */
+    private fun chooseTime() {
+        composeRule.waitUntilExactlyOneExists(hasText(string(R.string.home_choose_time_body)), UI_TIMEOUT_MILLIS)
+        composeRule.onNodeWithText(string(R.string.estimate_hour_plus)).performClick()
+    }
+
     @Test
     fun firstRunShowsTheWelcome() {
         composeRule.waitUntilExactlyOneExists(hasText(string(R.string.home_welcome_title)), UI_TIMEOUT_MILLIS)
@@ -68,6 +74,7 @@ class HomeFlowTest {
     @Test
     fun homeSuggestsTheStepAndStartOpensFocusForIt() {
         createTaskWithStep("Biology test", "Find the topics")
+        chooseTime()
 
         composeRule.waitUntilExactlyOneExists(hasText("Find the topics"), UI_TIMEOUT_MILLIS)
         composeRule.onNodeWithText("Biology test").assertExists()
@@ -83,6 +90,7 @@ class HomeFlowTest {
     @Test
     fun notNowOffersStartersAndCanBeUndone() {
         createTaskWithStep("Laundry", "Sort colours")
+        chooseTime()
         composeRule.waitUntilExactlyOneExists(hasText("Sort colours"), UI_TIMEOUT_MILLIS)
 
         // On Robolectric's small default screen the button can be off screen, so click it through its
@@ -98,6 +106,7 @@ class HomeFlowTest {
     @Test
     fun chooseMyselfOpensTheTaskList() {
         createTaskWithStep("Guitar", "Tune it")
+        chooseTime()
         composeRule.waitUntilExactlyOneExists(hasText("Tune it"), UI_TIMEOUT_MILLIS)
 
         composeRule.onNodeWithText(string(R.string.action_choose_myself)).performScrollTo().performClick()

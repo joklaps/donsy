@@ -46,6 +46,9 @@ sealed interface HomeContent {
     /** First run: nothing captured and no tasks yet. */
     data object Welcome : HomeContent
 
+    /** There is something to suggest, but Home waits until the user says how much time they have. */
+    data object ChooseTime : HomeContent
+
     data class Suggestion(
         val taskId: Long,
         val taskTitle: String,
@@ -108,6 +111,7 @@ class HomeViewModel @Inject constructor(
                 brainDumpCount = inbox.size,
             )
             when (val result = RecommendationEngine.recommend(allTasks, context, timeSource.now(), timeSource.zone())) {
+                is Recommendation.Suggest if minutes == null -> HomeContent.ChooseTime
                 is Recommendation.Suggest -> HomeContent.Suggestion(
                     taskId = result.task.id,
                     taskTitle = result.task.title,

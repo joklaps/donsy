@@ -106,6 +106,13 @@ fun HomeScreen(
             when (val content = uiState.content) {
                 HomeContent.Loading -> Unit
                 HomeContent.Welcome -> Welcome()
+                HomeContent.ChooseTime -> {
+                    RightNowChoices(uiState, viewModel)
+                    ChooseTimeCard()
+                    OutlinedButton(onClick = onChooseTask, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.action_choose_myself))
+                    }
+                }
                 is HomeContent.Suggestion -> {
                     RightNowChoices(uiState, viewModel)
                     SuggestionCard(
@@ -140,7 +147,7 @@ fun HomeScreen(
     }
 }
 
-/** Optional, per-visit context for the suggestion: available time and energy. */
+/** Per-visit context for the suggestion: available time (needed before anything is suggested) and energy. */
 @Composable
 private fun RightNowChoices(uiState: HomeUiState, viewModel: HomeViewModel) {
     ChoiceChips(
@@ -183,6 +190,22 @@ private fun <T> ChoiceChips(
                     label = { Text(text(choice)) },
                 )
             }
+        }
+    }
+}
+
+/** Stands where the suggestion will appear, until a time is chosen above. */
+@Composable
+private fun ChooseTimeCard() {
+    DonsyCard(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.home_suggestion_label),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(stringResource(R.string.home_choose_time_body), style = MaterialTheme.typography.bodyLarge)
         }
     }
 }
